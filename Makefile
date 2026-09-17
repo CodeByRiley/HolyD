@@ -17,8 +17,8 @@ CFLAGS  ?= -std=gnu11 -O2 -Wall -Wextra
 BIN     ?= holyd.exe
 
 # Platform adapters under src/platform select HolyD's standalone graphics,
-# image, font, and keycode implementations. TOS defines HOLYD_TARGET_TOS and
-# selects its own libtos interfaces instead.
+# image, font, and keycode implementations. Gaia defines HOLYD_TARGET_GAIA and
+# selects its own libgaia interfaces instead.
 INCLUDES := -I src
 
 # What a transpiled program links against: value semantics, the natives, and
