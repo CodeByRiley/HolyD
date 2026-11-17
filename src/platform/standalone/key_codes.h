@@ -41,7 +41,7 @@
 #define KEY_RIGHTBRACE  27
 #define KEY_ENTER       28
 
-/* --- ASDF row --------------------------------------------------------- */
+/* --- ASDFG row --------------------------------------------------------- */
 #define KEY_LEFTCTRL    29
 #define KEY_A           30
 #define KEY_S           31
@@ -56,7 +56,7 @@
 #define KEY_APOSTROPHE  40
 #define KEY_GRAVE       41
 
-/* --- ZXCV row + right shift ------------------------------------------ */
+/* --- ZXCVB row + right shift ------------------------------------------ */
 #define KEY_LEFTSHIFT   42
 #define KEY_BACKSLASH   43
 #define KEY_Z           44
