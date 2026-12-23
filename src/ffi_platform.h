@@ -23,6 +23,8 @@
  * that 0 is never a valid one and -1 can mean failure. */
 #define HD_MAX_WINDOWS 16
 
+#define HD_EVENT_CAP 256
+
 /* Creation flags, passed through from WinCreate's fourth argument. */
 #define HD_CREATE_STATUSBAR 0x1u
 

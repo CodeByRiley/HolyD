@@ -24,7 +24,7 @@
 /* Listing a directory is the one thing this file needs that is not standard
  * C. TOS answers it with a syscall that packs several names per call;
  * everywhere else has dirent. See get_test_files. */
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 #include <dirent.h>
 #else
 #include <lib/syscall.h>
@@ -210,7 +210,7 @@ char *get_test_files(const char *dir) {
   if (!list.buf)
     return NULL;
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
   /* dirent hands back one name per call. */
   DIR *handle = opendir(dir);
   if (handle != NULL) {
