@@ -7,6 +7,8 @@
 #define HOLYD_DEFAULT_TEST_DIR "holyd/tests"
 #endif
 
+#include "../backend/target.h"
+
 /* What the program is turned into. At most one per invocation. The option
  * names that select each one are in cli.c's output_options table. */
 typedef enum {
@@ -32,6 +34,10 @@ typedef struct {
   int dump_ast;
   int dump_symbols;
   int dump_types;
+
+  /* Target Options */
+  int supported_targets;
+  enum HDTarget target;
 
   /* These only apply to HD_OUTPUT_NONE. */
   int use_interpreter;

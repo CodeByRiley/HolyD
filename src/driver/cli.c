@@ -12,6 +12,7 @@
 typedef enum {
   OPTION_HELP,
   OPTION_TEST,
+  OPTION_TARGET,
   OPTION_OUTPUT_PATH,
   OPTION_FLAG /* sets the int in HDOptions at `field` */
 } OptionKind;
@@ -32,6 +33,10 @@ static const GeneralOption general_options[] = {
      "Print the token stream and exit"},
     {OPTION_FLAG, "-ast", "", offsetof(HDOptions, dump_ast),
      "Print the parsed AST and exit"},
+    {OPTION_TARGET, "--target", "<target>", 0, "Select the compilation target"},
+    {OPTION_FLAG, "--supported-targets", "",
+     offsetof(HDOptions, supported_targets),
+     "List supported compilation targets"},
     {OPTION_FLAG, "--dump-symbols", "", offsetof(HDOptions, dump_symbols),
      "Print resolved names and frame slots, then exit"},
     {OPTION_FLAG, "--dump-types", "", offsetof(HDOptions, dump_types),
@@ -51,15 +56,18 @@ typedef struct {
 } HDOutputOption;
 
 static const HDOutputOption output_options[] = {
-    {HD_OUTPUT_ASM, {"--emit-asm", "-S"},
+    {HD_OUTPUT_ASM,
+     {"--emit-asm", "-S"},
      "Generate x86-64 assembly (Win64 ABI)"},
-    {HD_OUTPUT_C, {"--emit-c"},
-     "Generate C source"},
-    {HD_OUTPUT_EXE, {"--emit-exe"},
+    {HD_OUTPUT_C, {"--emit-c"}, "Generate C source"},
+    {HD_OUTPUT_EXE,
+     {"--emit-exe"},
      "Build an executable with the host toolchain (Windows host only)"},
-    {HD_OUTPUT_PE, {"--emit-pe"},
+    {HD_OUTPUT_PE,
+     {"--emit-pe"},
      "Generate a PE executable directly, without a toolchain"},
-    {HD_OUTPUT_RUN_PE, {"-run"},
+    {HD_OUTPUT_RUN_PE,
+     {"-run"},
      "Build and run a temporary direct PE (Windows host only)"},
 };
 
@@ -94,7 +102,8 @@ static const GeneralOption *find_general_option(const char *arg) {
 static HDOutputMode parse_output_mode(const char *arg) {
   for (size_t i = 0; i < ARRAY_COUNT(output_options); i++) {
     const HDOutputOption *option = &output_options[i];
-    for (size_t j = 0; j < ARRAY_COUNT(option->aliases) && option->aliases[j]; j++) {
+    for (size_t j = 0; j < ARRAY_COUNT(option->aliases) && option->aliases[j];
+         j++) {
       if (strcmp(arg, option->aliases[j]) == 0)
         return option->mode;
     }
@@ -129,7 +138,8 @@ static void print_usage(void) {
   for (size_t i = 0; i < ARRAY_COUNT(output_options); i++) {
     const HDOutputOption *option = &output_options[i];
     int width = printf("  %s", option->aliases[0]);
-    for (size_t j = 1; j < ARRAY_COUNT(option->aliases) && option->aliases[j]; j++)
+    for (size_t j = 1; j < ARRAY_COUNT(option->aliases) && option->aliases[j];
+         j++)
       width += printf(", %s", option->aliases[j]);
     printf("%*s %s\n", 18 - width, "", option->description);
   }
@@ -167,6 +177,17 @@ HDCliResult HDParseOptions(int argc, char **argv, HDOptions *options) {
       case OPTION_TEST:
         run_tests = 1;
         break;
+      case OPTION_TARGET:
+        if (i + 1 >= argc) {
+          fprintf(stderr, "error: --target requires a target\n");
+          return HD_CLI_EXIT_ERROR;
+        }
+        options->target = HDParseTarget(argv[++i]);
+        if (options->target == HD_TARGET_INVALID) {
+          fprintf(stderr, "error: unknown target '%s'\n", argv[i]);
+          return HD_CLI_EXIT_ERROR;
+        }
+        break;
       case OPTION_OUTPUT_PATH:
         if (i + 1 >= argc) {
           printf("holyd: %s needs a file name\n", arg);
@@ -184,7 +205,8 @@ HDCliResult HDParseOptions(int argc, char **argv, HDOptions *options) {
     HDOutputMode mode = parse_output_mode(arg);
     if (mode != HD_OUTPUT_INVALID) {
       /* Aliases of one mode, or a repeat of it, do not conflict. */
-      if (options->output_mode != HD_OUTPUT_NONE && options->output_mode != mode)
+      if (options->output_mode != HD_OUTPUT_NONE &&
+          options->output_mode != mode)
         conflicting_modes = 1;
       options->output_mode = mode;
       continue;
@@ -211,6 +233,11 @@ HDCliResult HDParseOptions(int argc, char **argv, HDOptions *options) {
     options->source_path = arg;
   }
 
+  if (options->supported_targets) {
+    HDPrintSupportedTargets();
+    return HD_CLI_EXIT_OK;
+  }
+
   if (run_tests) {
     /* A path given alongside --test names the directory to scan rather than
      * a script to run. */
@@ -225,7 +252,8 @@ HDCliResult HDParseOptions(int argc, char **argv, HDOptions *options) {
     printf("holyd: choose only one output mode.\n");
     return HD_CLI_EXIT_ERROR;
   }
-  if (options->output_mode == HD_OUTPUT_RUN_PE && options->output_path != NULL) {
+  if (options->output_mode == HD_OUTPUT_RUN_PE &&
+      options->output_path != NULL) {
     printf("holyd: -run owns a temporary executable and does not accept -o.\n");
     return HD_CLI_EXIT_ERROR;
   }
