@@ -1,0 +1,9 @@
+U64 a = 4294967296;
+U32 b = 65536;
+U16 c = 256;
+U8  d = 42;
+
+PrintLn("64-bit: ", a);
+PrintLn("32-bit: ", b);
+PrintLn("16-bit: ", c);
+PrintLn("8-bit:  ", d);
