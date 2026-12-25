@@ -2,6 +2,30 @@
 #include "../abi/abi.h"
 #include "../codegen/codegen.h"
 
+static const char *const runtime_symbols[] = {
+  "EnvDefine",
+  "EnvGet",
+  "EnvInit",
+  "EnvSet",
+  "HDArityX",
+  "HDArrayNewX",
+  "HDBinaryX",
+  "HDCastX",
+  "HDIndexSetX",
+  "HDIndexX",
+  "HDLengthX",
+  "HDLoadX",
+  "HDNativeX",
+  "HDNot",
+  "HDPrintN",
+  "HDTruthy",
+  "HDUnknownFunctionX",
+  "ffi_define_globals",
+  "float_value",
+  "int_value",
+  "string_value",
+};
+
 /* How to build the output by hand, for the comment at the top of it. NULL
  * entries end each list. */
 static const char *const build_commands[HD_TARGET_COUNT][6] = {
@@ -48,6 +72,11 @@ int HDEmitAsmForTarget(ASTNode *ast, const HDResolution *resolution,
 
   HDAsmWriter writer = {.out = out, .syntax = syntax};
   emit_header(&writer, target, source_name);
+  for (size_t i = 0;
+       i < sizeof(runtime_symbols) / sizeof(runtime_symbols[0]);
+       ++i) {
+      HDAsmEmitExtern(&writer, runtime_symbols[i]);
+  }
   return HDX64Generate(ast, resolution, target, &writer);
 }
 

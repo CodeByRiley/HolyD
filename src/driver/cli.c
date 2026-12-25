@@ -13,6 +13,7 @@ typedef enum {
   OPTION_HELP,
   OPTION_TEST,
   OPTION_TARGET,
+  OPTION_ASM_SYNTAX,
   OPTION_OUTPUT_PATH,
   OPTION_FLAG /* sets the int in HDOptions at `field` */
 } OptionKind;
@@ -33,6 +34,8 @@ static const GeneralOption general_options[] = {
      "Print the token stream and exit"},
     {OPTION_FLAG, "-ast", "", offsetof(HDOptions, dump_ast),
      "Print the parsed AST and exit"},
+    {OPTION_ASM_SYNTAX, "--asm-syntax", " <syntax>", 0,
+     "Select assembly syntax (gnu, nasm)"},
     {OPTION_TARGET, "--target", "<target>", 0, "Select the compilation target"},
     {OPTION_FLAG, "--supported-targets", "",
      offsetof(HDOptions, supported_targets),
@@ -187,6 +190,24 @@ HDCliResult HDParseOptions(int argc, char **argv, HDOptions *options) {
           fprintf(stderr, "error: unknown target '%s'\n", argv[i]);
           return HD_CLI_EXIT_ERROR;
         }
+        break;
+      case OPTION_ASM_SYNTAX:
+        if (i + 1 >= argc) {
+          fprintf(stderr, "error: --asm-syntax requires a syntax\n");
+          return HD_CLI_EXIT_ERROR;
+        }
+
+        const char *syntax = argv[++i];
+
+        if (strcmp(syntax, "gnu") == 0) {
+          options->asm_syntax = HD_ASM_SYNTAX_GNU;
+        } else if (strcmp(syntax, "nasm") == 0) {
+          options->asm_syntax = HD_ASM_SYNTAX_NASM;
+        } else {
+          fprintf(stderr, "error: unknown assembly syntax '%s'\n", syntax);
+          return HD_CLI_EXIT_ERROR;
+        }
+
         break;
       case OPTION_OUTPUT_PATH:
         if (i + 1 >= argc) {

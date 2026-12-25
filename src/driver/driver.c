@@ -27,6 +27,7 @@ typedef struct {
   char *source;
   ASTNode *program;
   HDResolution resolution;
+  HDAsmSyntax asm_syntax;
   HDTypeCheck types;
 } Compilation;
 
@@ -188,7 +189,7 @@ static int emit_file(Compilation *c, HDOutputMode mode, const char *output_path)
     break;
   case HD_OUTPUT_ASM:
     ok = HDEmitAsmForTarget(c->program, &c->resolution, c->target,
-                            HD_ASM_SYNTAX_GNU, out, c->source_path);
+    												c->asm_syntax, out, c->source_path);
     break;
   case HD_OUTPUT_PE:
     ok = HDEmitPE(c->program, out, c->source_path);
@@ -427,6 +428,7 @@ static int compile_file(const HDOptions *options) {
    * because it is the only target implemented. */
   c.target = options->target != HD_TARGET_INVALID ? options->target
                                                   : HD_TARGET_WINDOWS_X64;
+  c.asm_syntax = options->asm_syntax;
   c.program = NULL;
   HDResolutionInit(&c.resolution);
   HDTypeCheckInit(&c.types);

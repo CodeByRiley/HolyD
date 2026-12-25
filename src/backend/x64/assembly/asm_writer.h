@@ -13,6 +13,14 @@
  * is another way of printing them and not another code generator. */
 
 typedef enum {
+  HD_ASM_SECTION_TEXT,
+  HD_ASM_SECTION_RODATA,
+  HD_ASM_SECTION_BSS,
+
+  HD_ASM_SECTION_COUNT
+} HDAsmSection;
+
+typedef enum {
   HD_ASM_SYNTAX_GNU = 0,
   HD_ASM_SYNTAX_NASM, /* planned; HDAsmSyntaxSupported says no */
 
@@ -25,6 +33,7 @@ const char *HDAsmSyntaxName(HDAsmSyntax syntax);
 typedef struct {
   FILE *out;
   HDAsmSyntax syntax;
+  HDAsmSection current_section;
   int comment_open;
 } HDAsmWriter;
 
@@ -123,14 +132,6 @@ void HDAsmEmitJump(HDAsmWriter *w, HDAsmJump jump, HDAsmLabel target);
 
 /* ---- Directives and layout ---- */
 
-typedef enum {
-  HD_ASM_SECTION_TEXT,
-  HD_ASM_SECTION_RODATA,
-  HD_ASM_SECTION_BSS,
-
-  HD_ASM_SECTION_COUNT
-} HDAsmSection;
-
 void HDAsmEmitSection(HDAsmWriter *w, HDAsmSection section);
 void HDAsmEmitAlign(HDAsmWriter *w, int bytes);
 void HDAsmEmitReserve(HDAsmWriter *w, int bytes);
@@ -138,6 +139,7 @@ void HDAsmEmitQuad(HDAsmWriter *w, unsigned long long value);
 /* `length` bytes exactly as given, then a terminating zero. */
 void HDAsmEmitString(HDAsmWriter *w, const char *text, int length);
 void HDAsmEmitGlobal(HDAsmWriter *w, const char *symbol);
+void HDAsmEmitExtern(HDAsmWriter *w, const char *symbol);
 void HDAsmEmitFile(HDAsmWriter *w, const char *source_name);
 void HDAsmPlaceSymbol(HDAsmWriter *w, const char *symbol);
 void HDAsmPlaceLabel(HDAsmWriter *w, HDAsmLabel label);

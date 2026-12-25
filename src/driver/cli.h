@@ -3,6 +3,7 @@
 
 /* Where --test looks when it is not told. The TOS image keeps the scripts
  * under holyd/tests; the standalone repository has them at tests/. */
+#include "backend/x64/assembly/asm_writer.h"
 #ifndef HOLYD_DEFAULT_TEST_DIR
 #define HOLYD_DEFAULT_TEST_DIR "holyd/tests"
 #endif
@@ -38,6 +39,8 @@ typedef struct {
   /* Target Options */
   int supported_targets;
   enum HDTarget target;
+
+  HDAsmSyntax asm_syntax;
 
   /* These only apply to HD_OUTPUT_NONE. */
   int use_interpreter;
