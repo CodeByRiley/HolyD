@@ -5,7 +5,7 @@
  * alpha byte. Enough for cursors, titlebar glyphs and desktop icons; not
  * a general image library , no RLE, no palettes, no 16bpp.
  *
- * Implementation: userspace/lib/bmp.c.
+ * Implementation: src/platform/standalone/bmp.c.
  */
 #ifndef BMP_H
 #define BMP_H

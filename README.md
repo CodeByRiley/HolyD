@@ -63,7 +63,8 @@ holyd --dump-types ...     print inferred symbol and expression types
 holyd --dump-bytecode ...  disassemble before running
 holyd --interpret ...      walk the AST instead of running bytecode
 holyd --emit-c <source.hd> translate to C instead of running it
-holyd --emit-asm <source.hd>  translate to x86-64 assembly instead
+holyd -S <source.hd>          translate to x86-64 assembly instead;
+                              --emit-asm is the same option
 holyd --emit-c ... -o out.c   where to write it
 holyd --emit-pe <source.hd>   write a direct standalone PE executable
 holyd -run <source.hd>        build and run the direct PE subset
@@ -99,7 +100,8 @@ the backend does something surprising. By hand, the same build is
 ```
 holyd --emit-c samples/gui.hd -o gui.c
 gcc -std=gnu11 -O2 -I src gui.c \
-    src/runtime.c src/eval.c src/ffi.c src/ffi_win32.c \
+    src/runtime/runtime.c src/runtime/eval.c \
+    src/runtime/ffi/ffi.c src/runtime/ffi/ffi_win32.c \
     src/platform/standalone/gfx.c src/platform/standalone/bmp.c \
     -o gui.exe -lgdi32 -luser32 -lws2_32
 ```
@@ -190,11 +192,15 @@ make difftest-asm   the assembly backend against the VM
 make difftest-all   both
 ```
 
+The assembly backend only targets Win64, so `difftest-asm` and `difftest-all`
+need a Windows host. On Linux they stop with an error saying so; `difftest`
+runs on both.
+
 `make difftest` runs every script in `tests/` twice, once on the VM and once
 compiled, and fails if the two disagree on stdout or on exit status. The VM
-is the oracle; run it after touching `src/runtime.c`, `src/emit_c.c` or
-`src/emit_asm.c`. Running both backends is what tells a codegen bug apart
-from a runtime one.
+is the oracle; run it after touching `src/runtime/runtime.c`,
+`src/backend/c/emit_c.c` or `src/backend/x64/assembly/emit_asm.c`. Running
+both backends is what tells a codegen bug apart from a runtime one.
 
 ## Examples
 
@@ -228,24 +234,44 @@ are making the language feel smaller than it is.
 ## Layout
 
 ```
-src/            the language, and the natives
-  runtime.c       what a HolyD value is and what the operators do. Shared:
-                  the VM and transpiled C both run on this, so there is one
-                  definition of each operator rather than two.
-  resolve.c       what each name means , one symbol per declaration, one
-                  slot per frame, and the fallback chain a name follows
-                  before its declaration runs. Shared by both backends.
-  emit_c.c        the C backend , AST to a C translation unit.
-  emit_asm.c      the assembly backend , AST to x86-64, Win64 ABI. Same
-                  runtime and same resolver as emit_c.c, one level lower.
-  ffi.c           every native a script can call. Portable: the drawing
-                  calls only ever touch a gfx_surface.
-  ffi_platform.h  what a host has to provide , about fourteen functions
-  ffi_win32.c     CreateWindowEx over a top-down DIB section
-  ffi_tos.c       the other host: heimdall over IPC. Built inside the TOS
-                  tree, not here.
+src/
+  main.c          parses the options and hands them to the driver
+  driver/         the command line (cli.c), the compilation pipeline and
+                  host toolchain (driver.c), and --test (test_runner.c)
+  frontend/       lexer/, parser/ and ast/, which includes type syntax
+  semantic/
+    resolve.c       what each name means , one symbol per declaration, one
+                    slot per frame, and the fallback chain a name follows
+                    before its declaration runs. Shared by every backend.
+    typecheck.c     infers a type for each symbol and expression
+  backend/
+    target.h        the platforms native code is meant for. Not used yet.
+    c/              the C backend , AST to a C translation unit
+    pe/             writes a PE executable directly, with no toolchain
+    x64/assembly/   the assembly backend , AST to x86-64, Win64 ABI. Same
+                    runtime and same resolver as c/, one level lower.
+    x64/codegen/    reserved: shared x86-64 instruction selection
+    x64/encoder/    reserved: machine-code encoding
+    x64/abi/        reserved: System V, Win64 and Gaia calling conventions
+    ir/             reserved: a shared intermediate representation
+    bytecode/       reserved: bytecode generation, once split from the VM
+    elf/            reserved: ELF64 output
+  runtime/
+    runtime.c       what a HolyD value is and what the operators do. Shared:
+                    the VM and transpiled C both run on this, so there is
+                    one definition of each operator rather than two.
+    eval.c          the tree walker behind --interpret
+    vm/             the bytecode compiler and the VM
+    ffi/            every native a script can call
+      ffi.c           portable: the drawing calls only ever touch a
+                      gfx_surface
+      ffi_platform.h  what a host has to provide , about fourteen functions
+      ffi_win32.c     CreateWindowEx over a top-down DIB section
+      ffi_linux.c     POSIX sockets and sleeping; windows are platform/sdl/
+      ffi_tos.c       heimdall over IPC. Built inside the TOS tree, not here.
   platform/       adapters for gfx, BMP, keycodes, and font8x8
-    standalone/   HolyD-owned implementations used away from TOS
+    standalone/     HolyD-owned implementations used away from TOS
+    sdl/            SDL3 windows for the Linux host
 samples/        scripts that open a window or wait on the network
 tests/          scripts that finish on their own , what --test runs
 tools/difftest.sh  runs tests/ on both paths and diffs them
@@ -262,8 +288,12 @@ and sockets did, and those are `ffi_platform.h`.
 
 **This repository is upstream.** TOS consumes it as a submodule at
 `userspace/bin/holyd`, and builds `src/` into the OS image with `ffi_tos.c`
-as the host. Changing the language means committing here, then bumping the
-pointer in TOS:
+as the host. The sources sit in nested directories, so TOS's build has to
+compile `main.c`, `driver/`, `frontend/*/`, `semantic/`, `backend/c/`,
+`backend/pe/`, `backend/x64/assembly/`, `runtime/`, `runtime/vm/`, and
+`ffi.c` and `ffi_tos.c` from `runtime/ffi/`.
+
+Changing the language means committing here, then bumping the pointer in TOS:
 
 ```
 # after committing and pushing the HolyD checkout, in the TOS tree

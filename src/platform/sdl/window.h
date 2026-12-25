@@ -1,4 +1,4 @@
-/* holyd/platform/sdl/window.h , SDL, obviously.
+/* src/platform/sdl/window.h , SDL, obviously.
  * (insert terry davis qoute here.)
  */
 #ifndef HOLYD_SDL_WINDOW_H

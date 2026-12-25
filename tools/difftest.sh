@@ -5,8 +5,8 @@
 #
 # This is the only thing that makes either backend trustworthy. The VM is the
 # oracle; a backend is correct exactly insofar as it cannot be told apart
-# from it. Run it after any change to src/runtime.c, src/emit_c.c or
-# src/emit_asm.c.
+# from it. Run it after any change to src/runtime/runtime.c,
+# src/backend/c/emit_c.c or src/backend/x64/assembly/emit_asm.c.
 #
 #   ./tools/difftest.sh [dir]              default: tests/, C backend
 #   BACKEND=asm ./tools/difftest.sh [dir]  the x86-64 assembly backend
@@ -17,13 +17,44 @@
 set -u
 
 DIR="${1:-tests}"
-BIN="${BIN:-./holyd.exe}"
 BACKEND="${BACKEND:-c}"
 CC="${CC:-gcc}"
 CFLAGS="${CFLAGS:--std=gnu11 -O2}"
-LIBS="-lgdi32 -luser32 -lws2_32"
 
-RUNTIME="src/runtime.c src/eval.c src/ffi.c src/ffi_win32.c \
+# The host half of the runtime, matching FFI_SRC, DEFINES and LIBS in the
+# Makefile.
+if [ -z "${HOST_OS:-}" ]; then
+    case "$(uname -s)" in
+        Linux) HOST_OS=linux ;;
+        *)     HOST_OS=windows ;;
+    esac
+fi
+
+case "$HOST_OS" in
+    windows)
+        BIN="${BIN:-./holyd.exe}"
+        HOST_SRC="src/runtime/ffi/ffi_win32.c"
+        LIBS="-lgdi32 -luser32 -lws2_32"
+        ;;
+    linux)
+        BIN="${BIN:-./holyd}"
+        HOST_SRC="src/runtime/ffi/ffi_linux.c src/platform/sdl/window.c"
+        CFLAGS="$CFLAGS -D_GNU_SOURCE $(pkg-config --cflags sdl3)"
+        LIBS="-lm -pthread $(pkg-config --libs sdl3)"
+        ;;
+    *)  echo "difftest: unknown HOST_OS '$HOST_OS' , want windows or linux"; exit 2 ;;
+esac
+
+# The assembly backend only knows the Win64 calling convention. Its output
+# would assemble and link on Linux, then call a SysV runtime with the wrong
+# registers, so refuse up front rather than report every script as differing.
+if [ "$BACKEND" = asm ] && [ "$HOST_OS" != windows ]; then
+    echo "difftest: the asm backend emits Win64 code and needs a Windows host."
+    exit 2
+fi
+
+RUNTIME="src/runtime/runtime.c src/runtime/eval.c src/runtime/ffi/ffi.c \
+         $HOST_SRC \
          src/platform/standalone/gfx.c src/platform/standalone/bmp.c"
 
 # Repo-local rather than mktemp: under MSYS2, mktemp -d hands back an MSYS

@@ -1,4 +1,4 @@
-/* userspace/bin/holyd/ffi_tos.c , the TOS host for HolyD's natives.
+/* src/runtime/ffi/ffi_tos.c , the TOS host for HolyD's natives.
  *
  * Windows are heimdall's, reached over the IPC handshake in lib/wm.c, and the
  * pixels are a page-aligned buffer heimdall maps into this process. Sockets

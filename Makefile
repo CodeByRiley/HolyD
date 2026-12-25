@@ -9,9 +9,9 @@
 #   make clean
 #
 # Host implementations:
-#   - Windows: src/ffi_win32.c
-#   - Linux:   src/ffi_linux.c (needs to be implemented to match ffi_win32.c)
-#   - TOS:     src/ffi_tos.c (built inside the TOS tree; see README.md)
+#   - Windows: src/runtime/ffi/ffi_win32.c
+#   - Linux:   src/runtime/ffi/ffi_linux.c, over src/platform/sdl/window.c
+#   - TOS:     src/runtime/ffi/ffi_tos.c (built inside the TOS tree; see README.md)
 
 UNAME_S := $(shell uname -s 2>/dev/null || echo Windows)
 
@@ -26,12 +26,12 @@ CFLAGS  ?= -std=gnu11 -O2 -Wall -Wextra
 
 ifeq ($(HOST_OS),windows)
 	EXE_EXT := .exe
-	FFI_SRC := src/ffi_win32.c
+	FFI_SRC := src/runtime/ffi/ffi_win32.c
 	LIBS    := -lgdi32 -luser32 -lws2_32
 	DEFINES := -DHOLYD_HOST_WINDOWS
 else ifeq ($(HOST_OS),linux)
 	EXE_EXT :=
-	FFI_SRC := src/ffi_linux.c src/platform/sdl/window.c
+	FFI_SRC := src/runtime/ffi/ffi_linux.c src/platform/sdl/window.c
 	LIBS    := -lm -pthread
 	DEFINES := -DHOLYD_HOST_LINUX -D_GNU_SOURCE
 	CFLAGS += $(shell pkg-config --cflags sdl3)
@@ -43,32 +43,35 @@ endif
 BIN     ?= holyd$(EXE_EXT)
 
 # Platform adapters under src/platform select HolyD's standalone graphics,
-# image, font, and keycode implementations. Gaia defines HOLYD_TARGET_GAIA and
-# selects its own libgaia interfaces instead.
+# image, font, and keycode implementations. Gaia (formerly TOS)
+# defines HOLYD_TARGET_TOS=1 and selects its own libgaia interfaces instead.
 INCLUDES := -I src
 
 # What a transpiled program links against: value semantics, the natives, and
 # the host. No lexer, parser or VM , generated C is already past those.
 RUNTIME_SRCS := \
-	src/runtime.c \
-	src/eval.c \
-	src/ffi.c \
+	src/runtime/runtime.c \
+	src/runtime/eval.c \
+	src/runtime/ffi/ffi.c \
 	$(FFI_SRC) \
 	src/platform/standalone/gfx.c \
 	src/platform/standalone/bmp.c
 
 SRCS := \
 	src/main.c \
-	src/resolve.c \
-	src/typecheck.c \
-	src/compiler.c \
-	src/emit_c.c \
-	src/emit_asm.c \
-	src/emit_pe.c \
-	src/lexer/lexer.c \
-	src/parser/parser.c \
-	src/ast/ast.c \
-	src/ast/type_syntax.c \
+	src/driver/cli.c \
+	src/driver/driver.c \
+	src/driver/test_runner.c \
+	src/semantic/resolve.c \
+	src/semantic/typecheck.c \
+	src/runtime/vm/compiler.c \
+	src/backend/c/emit_c.c \
+	src/backend/x64/assembly/emit_asm.c \
+	src/backend/pe/emit_pe.c \
+	src/frontend/lexer/lexer.c \
+	src/frontend/parser/parser.c \
+	src/frontend/ast/ast.c \
+	src/frontend/ast/type_syntax.c \
 	$(RUNTIME_SRCS)
 
 .PHONY: all

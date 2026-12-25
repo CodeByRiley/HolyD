@@ -83,6 +83,17 @@ each AST node alongside its source span.
 Do not retain -D as a second spelling for the same feature.
 This is cheap, unblocks debugging, and gives HolyD a D-shaped build model.
 
+Planned flags the command line recognises but refuses for now:
+
+-cfg , write the program's control flow graph as a graphviz .dot file.
+-cfg-png and -cfg-svg , render that graph to an image; these need graphviz on
+the host.
+-obj , write an object file. Needs section 10's encoder and object writers.
+-lib , build a position-independent shared library. The source may not define
+main or have top-level executable code.
+-clibs , link C libraries whose prototypes the script declares. Depends on
+extern(C) from section 8.
+
 ## 2. AST and type foundation
 
 Refactor the AST before adding the rest of the language surface. ASTNode
@@ -184,7 +195,7 @@ increment at the end of its body; the label is only emitted when a continue
 in that body actually needs it, since an unreferenced label is a warning
 under the -Wall the generated C is compiled with.
 
-Which loop a break belongs to is settled once, in src/resolve.c, rather than
+Which loop a break belongs to is settled once, in src/semantic/resolve.c, rather than
 three times: walk_loops rejects one outside a loop, so the VM, both backends
 and --interpret refuse the same programs. A for's initialiser and increment
 are expression positions in the parser, so neither statement can be written
@@ -199,7 +210,7 @@ tests/break_continue.hd covers all three loop forms, nesting, a loop inside
 a function, an unbounded while, and a trailing continue, on both backends.
 do...while , represented by AST_DO_WHILE.
 goto and labels are done. A label is declared `.name:` and jumped to with
-`goto name;`; AST_LABEL and AST_GOTO carry the name, and src/resolve.c owns
+`goto name;`; AST_LABEL and AST_GOTO carry the name, and src/semantic/resolve.c owns
 which point in which function it means. Both backends consume that: the VM
 patches BC_FLOW_JUMP addresses per chunk, and the C emitter writes a real C
 goto. A jump may land anywhere in its own function, including inside a loop
@@ -318,7 +329,7 @@ operators for strings and other arrays.
 ## 10. Native code backend
 
 The C transpiler is in. `--emit-c` writes a translation unit that links
-against src/runtime.c and produces a standalone executable; see README,
+against src/runtime/runtime.c and produces a standalone executable; see README,
 "Compiling to an executable".
 
 So is a code generator. `--emit-asm` writes x86-64 in GNU assembler syntax
@@ -363,7 +374,7 @@ is that every semantic the VM has came across unchanged, which is what lets
 tools/difftest.sh hold the two paths to byte-identical stdout and exit
 status. Keep it green: it is the only thing making the backend trustworthy.
 
-Name resolution is done. src/resolve.c gives every declaration and every use
+Name resolution is done. src/semantic/resolve.c gives every declaration and every use
 a stable program-wide symbol identity and a slot in the global frame or in
 its function frame, and both backends consume those slots: the VM has
 LOCAL_LOAD/DEFINE/STORE and GLOBAL_LOAD/DEFINE/STORE over per-activation
@@ -396,6 +407,14 @@ runtime representation; mixed I64/F64 ternaries are the important example.
 The next step is typed function ABIs, followed by checked direct division,
 remainder, shifts, and power.
 
+Native targets are listed in src/backend/target.h: linux-x64, windows-x64 and
+gaia-x64, with their 32-bit counterparts reserved and not planned. Nothing
+selects a target yet, and the assembly and PE backends always produce Win64
+code. linux-x64 is next, starting with System V assembly. Once a target can be
+chosen, one that is not supported must be an explicit error, never a silent
+fallback to another architecture or ABI. Target names belong in one table that
+parsing and --help both read, as the output modes in src/driver/cli.c are.
+
 The remaining backend choices stay open, and are cheaper than they look,
 because name resolution is already done and shared, and typing will be:
 
@@ -411,7 +430,7 @@ passing; that layer stays in the frontend.
 The AST_ARRAY_LITERAL migration already updated every backend. The remaining
 section 2 cleanup will move them again: retiring AST_INDEX_ASSIGN, replacing
 AST_ARRAY_LEN_EXPR with AST_MEMBER_ACCESS, and giving AST_CALL a callee
-expression all touch src/emit_c.c directly.
+expression all touch src/backend/c/emit_c.c directly.
 
 ## Standard library
 

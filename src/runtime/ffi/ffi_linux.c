@@ -1,4 +1,4 @@
-/* userspace/bin/holyd/ffi_linux.c , the Linux host for HolyD's natives.
+/* src/runtime/ffi/ffi_linux.c , the Linux host for HolyD's natives.
  * On the 8th day, God said, let there be POSIX.
  * And there was POSIX.
  */

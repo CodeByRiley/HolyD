@@ -27,8 +27,8 @@
  */
 
 #include "emit_asm.h"
-#include "../../runtime/ffi/ffi.h"
-#include "../../runtime/runtime.h"
+#include "../../../runtime/ffi/ffi.h"
+#include "../../../runtime/runtime.h"
 #include <ctype.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -1419,7 +1419,8 @@ int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
         " * alongside the HolyD runtime, from the repository root:\n"
         " *\n"
         " *   gcc -std=gnu11 -O2 -I src <this file> \\\n"
-        " *       src/runtime.c src/eval.c src/ffi.c src/ffi_win32.c \\\n"
+        " *       src/runtime/runtime.c src/runtime/eval.c \\\n"
+        " *       src/runtime/ffi/ffi.c src/runtime/ffi/ffi_win32.c \\\n"
         " *       src/platform/standalone/gfx.c src/platform/standalone/bmp.c \\\n"
         " *       -o program.exe -lgdi32 -luser32 -lws2_32\n"
         " */\n",

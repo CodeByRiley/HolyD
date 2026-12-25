@@ -1,4 +1,4 @@
-/* userspace/bin/holyd/ffi_platform.h , what a HolyD host has to provide.
+/* src/runtime/ffi/ffi_platform.h , what a HolyD host has to provide.
  *
  * ffi.c holds every native the language sees. Almost all of it is portable:
  * the drawing calls only ever touch a struct gfx_surface, and gfx.c is pure

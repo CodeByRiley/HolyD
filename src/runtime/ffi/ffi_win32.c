@@ -1,4 +1,4 @@
-/* userspace/bin/holyd/ffi_win32.c , the Windows host for HolyD's natives.
+/* src/runtime/ffi/ffi_win32.c , the Windows host for HolyD's natives.
  *
  * A window is a plain CreateWindowEx over a top-down 32-bit DIB section, and
  * the DIB's bits are handed to ffi.c as the drawing surface. That is the

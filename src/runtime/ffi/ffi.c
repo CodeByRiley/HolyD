@@ -1,4 +1,4 @@
-/* userspace/bin/holyd/ffi.c , every native a HolyD script can call.
+/* src/runtime/ffi/ffi.c , every native a HolyD script can call.
  *
  * Nothing in this file talks to an operating system. Windows arrive as a
  * pixel buffer from ffi_platform.h's host, and the drawing natives are

@@ -217,7 +217,7 @@ static void skip_whitespace(Lexer* lexer) {
  * follows it, so \" inside a string and \' inside a char literal no longer
  * end the literal early. What an escape *means* is still not decided here:
  * the token keeps the raw source bytes, and print_string_escaped in
- * src/runtime.c resolves them, which is what lets the VM and the bytes a
+ * src/runtime/runtime.c resolves them, which is what lets the VM and the bytes a
  * transpiled program puts in .rodata unescape at exactly the same point. */
 static Token quoted(Lexer* lexer, char quote, TokenType type) {
     while (peek(lexer) != quote && peek(lexer) != '\0') {

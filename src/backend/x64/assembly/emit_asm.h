@@ -1,14 +1,14 @@
 #ifndef HOLYD_EMIT_ASM_H
 #define HOLYD_EMIT_ASM_H
 
-#include "../../frontend/ast/ast.h"
-#include "../../semantic/resolve.h"
+#include "../../../frontend/ast/ast.h"
+#include "../../../semantic/resolve.h"
 #include <stdio.h>
 
 /* Writes `ast` to `out` as x86-64 assembly in GNU assembler syntax, for the
  * Win64 calling convention.
  *
- * This is the same translation src/emit_c.c performs, one level lower: the
+ * This is the same translation src/backend/c/emit_c.c performs, one level lower: the
  * same runtime, the same ~20 entry points, the same fallback chain for a
  * name whose declaration has not run yet. What it does not go through is a C
  * compiler. That is the whole point of it , it is the step that proves the
