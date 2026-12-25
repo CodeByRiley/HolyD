@@ -29,6 +29,7 @@
 #include "emit_asm.h"
 #include "../../../runtime/ffi/ffi.h"
 #include "../../../runtime/runtime.h"
+#include "../../target.h"
 #include <ctype.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -576,9 +577,10 @@ static int scratch_for_stmt(Asm *a, ASTNode *node) {
 
   case AST_INDEX_ASSIGN:
     return 3 +
-           max_int(scratch_for_expr(a, node->as.index_assignment.target),
-                   max_int(scratch_for_expr(a, node->as.index_assignment.index),
-                           scratch_for_expr(a, node->as.index_assignment.value)));
+           max_int(
+               scratch_for_expr(a, node->as.index_assignment.target),
+               max_int(scratch_for_expr(a, node->as.index_assignment.index),
+                       scratch_for_expr(a, node->as.index_assignment.value)));
 
   case AST_BLOCK: {
     int most = 0;
@@ -642,26 +644,46 @@ static int scratch_for_stmt(Asm *a, ASTNode *node) {
 
 static int binop_code(TokenType op) {
   switch (op) {
-  case TOKEN_PLUS: return HD_ADD;
-  case TOKEN_MINUS: return HD_SUB;
-  case TOKEN_STAR: return HD_MUL;
-  case TOKEN_SLASH: return HD_DIV;
-  case TOKEN_PERCENT: return HD_MOD;
-  case TOKEN_POW: return HD_POW;
-  case TOKEN_EQEQ: return HD_EQ;
-  case TOKEN_NEQ: return HD_NE;
-  case TOKEN_LT: return HD_LT;
-  case TOKEN_GT: return HD_GT;
-  case TOKEN_LTEQ: return HD_LE;
-  case TOKEN_GTEQ: return HD_GE;
-  case TOKEN_AMPERSAND: return HD_BAND;
-  case TOKEN_OR: return HD_BOR;
-  case TOKEN_XOR: return HD_BXOR;
-  case TOKEN_SHL: return HD_SHL;
-  case TOKEN_SHR: return HD_SHR;
-  case TOKEN_USHR: return HD_USHR;
-  case TOKEN_TILDE: return HD_CONCAT;
-  default: return -1;
+  case TOKEN_PLUS:
+    return HD_ADD;
+  case TOKEN_MINUS:
+    return HD_SUB;
+  case TOKEN_STAR:
+    return HD_MUL;
+  case TOKEN_SLASH:
+    return HD_DIV;
+  case TOKEN_PERCENT:
+    return HD_MOD;
+  case TOKEN_POW:
+    return HD_POW;
+  case TOKEN_EQEQ:
+    return HD_EQ;
+  case TOKEN_NEQ:
+    return HD_NE;
+  case TOKEN_LT:
+    return HD_LT;
+  case TOKEN_GT:
+    return HD_GT;
+  case TOKEN_LTEQ:
+    return HD_LE;
+  case TOKEN_GTEQ:
+    return HD_GE;
+  case TOKEN_AMPERSAND:
+    return HD_BAND;
+  case TOKEN_OR:
+    return HD_BOR;
+  case TOKEN_XOR:
+    return HD_BXOR;
+  case TOKEN_SHL:
+    return HD_SHL;
+  case TOKEN_SHR:
+    return HD_SHR;
+  case TOKEN_USHR:
+    return HD_USHR;
+  case TOKEN_TILDE:
+    return HD_CONCAT;
+  default:
+    return -1;
   }
 }
 
@@ -959,8 +981,7 @@ static void emit_stmt(Asm *a, ASTNode *node, int next) {
   switch (node->type) {
   case AST_VAR_DECL:
     emit_define(a, symbol_for(a, node, HD_BINDING_DECLARATION),
-                node->as.variable_decl.name,
-                node->as.variable_decl.name_length,
+                node->as.variable_decl.name, node->as.variable_decl.name_length,
                 node->as.variable_decl.initializer, next);
     break;
 
@@ -1137,8 +1158,7 @@ static void emit_stmt(Asm *a, ASTNode *node, int next) {
    * target here would be a bug in this file rather than in the program. */
   case AST_BREAK:
   case AST_CONTINUE: {
-    int target =
-        node->type == AST_BREAK ? a->break_label : a->continue_label;
+    int target = node->type == AST_BREAK ? a->break_label : a->continue_label;
     if (target < 0) {
       emit_error(a, "break or continue outside a loop.");
       break;
@@ -1323,8 +1343,8 @@ static int calls_name(ASTNode *node, const char *name, int len) {
     if (node->as.call.callee_name_length == len &&
         strncmp(node->as.call.callee_name, name, (size_t)len) == 0)
       return 1;
-    return any_calls_name(node->as.call.arguments,
-                          node->as.call.argument_count, name, len);
+    return any_calls_name(node->as.call.arguments, node->as.call.argument_count,
+                          name, len);
   case AST_ARRAY_LITERAL:
     return any_calls_name(node->as.array_literal.elements,
                           node->as.array_literal.element_count, name, len);
@@ -1381,7 +1401,12 @@ static int calls_name(ASTNode *node, const char *name, int len) {
 }
 
 int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
-              const char *source_name) {
+              const char *source_name, enum HDTarget target) {
+  // WARN: Reject unsupported targets so we dont accidentally generate for windows...
+  if (!HDIsTargetSupported(target)) {
+    fprintf(stderr, "Unsupported target: %s\n", HDGetTargetName(target));
+    return 0;
+  }
   Asm a;
   memset(&a, 0, sizeof(a));
   a.out = out;
@@ -1421,7 +1446,8 @@ int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
         " *   gcc -std=gnu11 -O2 -I src <this file> \\\n"
         " *       src/runtime/runtime.c src/runtime/eval.c \\\n"
         " *       src/runtime/ffi/ffi.c src/runtime/ffi/ffi_win32.c \\\n"
-        " *       src/platform/standalone/gfx.c src/platform/standalone/bmp.c \\\n"
+        " *       src/platform/standalone/gfx.c src/platform/standalone/bmp.c "
+        "\\\n"
         " *       -o program.exe -lgdi32 -luser32 -lws2_32\n"
         " */\n",
         out);
@@ -1498,10 +1524,9 @@ int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
     entry = find_function(&a, "Main", 4);
   if (entry >= 0) {
     ASTNode *fn = a.functions[entry];
-    int already = any_calls_name(top.as.block.statements,
-                                 top.as.block.statement_count,
-                                 fn->as.function_decl.name,
-                                 fn->as.function_decl.name_length);
+    int already = any_calls_name(
+        top.as.block.statements, top.as.block.statement_count,
+        fn->as.function_decl.name, fn->as.function_decl.name_length);
     if (fn->as.function_decl.parameter_count == 0 && !already) {
       char symbol[64];
       function_symbol(&a, entry, symbol, sizeof(symbol));

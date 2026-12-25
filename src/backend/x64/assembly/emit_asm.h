@@ -3,6 +3,7 @@
 
 #include "../../../frontend/ast/ast.h"
 #include "../../../semantic/resolve.h"
+#include "../../target.h"
 #include <stdio.h>
 
 /* Writes `ast` to `out` as x86-64 assembly in GNU assembler syntax, for the
@@ -25,7 +26,7 @@
  * `source_name` only labels the generated file. Returns 0 on failure, having
  * printed why.
  */
-int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
-              const char *source_name);
 
+int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
+              const char *source_name, enum HDTarget target);
 #endif
