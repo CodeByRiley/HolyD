@@ -3,10 +3,12 @@
 
 #include "../../../frontend/ast/ast.h"
 #include "../../../semantic/resolve.h"
+#include "../../target.h"
+#include "asm_writer.h"
 #include <stdio.h>
 
-/* Writes `ast` to `out` as x86-64 assembly in GNU assembler syntax, for the
- * Win64 calling convention.
+/* Writes `ast` to `out` as x86-64 assembly for `target`, in `syntax`. Only
+ * windows-x64 and GNU syntax work so far; anything else is refused.
  *
  * This is the same translation src/backend/c/emit_c.c performs, one level lower: the
  * same runtime, the same ~20 entry points, the same fallback chain for a
@@ -25,6 +27,11 @@
  * `source_name` only labels the generated file. Returns 0 on failure, having
  * printed why.
  */
+int HDEmitAsmForTarget(ASTNode *ast, const HDResolution *resolution,
+                       enum HDTarget target, HDAsmSyntax syntax, FILE *out,
+                       const char *source_name);
+
+/* The same, for windows-x64 in GNU syntax. */
 int HDEmitAsm(ASTNode *ast, const HDResolution *resolution, FILE *out,
               const char *source_name);
 

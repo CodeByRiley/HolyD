@@ -353,12 +353,13 @@ parameterless entry function returning a constant integer expression. The
 next increments are native arithmetic/locals, control flow, and then the
 runtime services currently supplied by C.
 
-Two facts made it small. HDValue is 56 bytes, and both Win64 and SysV pass
-anything over 16 bytes in memory and return it through a hidden pointer, so
-every value travels as an address and the register classification smaller
-structs would need never arises , that is the C ABI struct-passing layer
-this section used to warn about, and for this language it lands in the easy
-case. And the resolver had already turned every name into a frame slot and
+Two facts made it small. HDValue is 56 bytes, and both Win64 and System V
+return a struct that size through a hidden pointer and pass it in memory, so
+the register classification smaller structs would need never arises , that is
+the C ABI struct-passing layer this section used to warn about, and for this
+language it lands in the easy case. The easy case is still two cases: Win64
+passes the address of a copy and System V passes the bytes on the stack.
+src/backend/x64/abi/ holds that difference and the rest of each convention. And the resolver had already turned every name into a frame slot and
 every label into a jump target, which is most of what a code generator needs
 before it can emit anything.
 
@@ -408,12 +409,18 @@ The next step is typed function ABIs, followed by checked direct division,
 remainder, shifts, and power.
 
 Native targets are listed in src/backend/target.h: linux-x64, windows-x64 and
-gaia-x64, with their 32-bit counterparts reserved and not planned. Nothing
-selects a target yet, and the assembly and PE backends always produce Win64
-code. linux-x64 is next, starting with System V assembly. Once a target can be
-chosen, one that is not supported must be an explicit error, never a silent
-fallback to another architecture or ABI. Target names belong in one table that
-parsing and --help both read, as the output modes in src/driver/cli.c are.
+gaia-x64, with their 32-bit counterparts reserved and not planned. `--target`
+selects one. Only windows-x64 is supported, and it is what the assembly and PE
+backends produce by default; choosing another is an explicit error, never a
+silent fallback to another architecture or ABI.
+
+linux-x64 is next. The code generator already takes its calling convention
+from src/backend/x64/abi/, where System V is described. What remains is ELF
+details in the listing such as .note.GNU-stack, a build command for its
+header, --emit-exe on a Linux host, difftest-asm there, and then marking the
+target supported. The PE backend needs its own target check at that point.
+gaia-x64 needs its calling convention written down first. NASM output is a
+second operand printer and set of directives in assembly/asm_writer.c.
 
 The remaining backend choices stay open, and are cheaper than they look,
 because name resolution is already done and shared, and typing will be:
