@@ -5,7 +5,7 @@
 # .hd scripts get copied into a FAT image and read by holyd's lexer. The
 # lexer treats \r as whitespace so CRLF parses, but pinning them keeps the
 # bytes on the image identical to the bytes in the repository.
-*.hd text eol=lf
+*.hd text eol=lf linguist-language=D linguist-vendored
 
 # Sources, so a diff between this repository and a TOS checkout is about
 # content rather than line endings.
