@@ -67,7 +67,10 @@ SRCS := \
 	src/runtime/vm/compiler.c \
 	src/backend/target.c \
 	src/backend/c/emit_c.c \
+	src/backend/x64/abi/abi.c \
+	src/backend/x64/assembly/asm_writer.c \
 	src/backend/x64/assembly/emit_asm.c \
+	src/backend/x64/codegen/codegen.c \
 	src/backend/pe/emit_pe.c \
 	src/frontend/lexer/lexer.c \
 	src/frontend/parser/parser.c \

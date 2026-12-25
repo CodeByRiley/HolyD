@@ -6,7 +6,7 @@
 # This is the only thing that makes either backend trustworthy. The VM is the
 # oracle; a backend is correct exactly insofar as it cannot be told apart
 # from it. Run it after any change to src/runtime/runtime.c,
-# src/backend/c/emit_c.c or src/backend/x64/assembly/emit_asm.c.
+# src/backend/c/emit_c.c or anything under src/backend/x64/.
 #
 #   ./tools/difftest.sh [dir]              default: tests/, C backend
 #   BACKEND=asm ./tools/difftest.sh [dir]  the x86-64 assembly backend

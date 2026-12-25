@@ -22,9 +22,8 @@
 /* What the frontend and semantic passes produce and every backend reads. The
  * AST points into `source`, so the source outlives them all. */
 typedef struct {
-  enum HDTarget target;
-
   const char *source_path;
+  enum HDTarget target; /* never HD_TARGET_INVALID */
   char *source;
   ASTNode *program;
   HDResolution resolution;
@@ -164,7 +163,9 @@ static int build_executable(Compilation *c, const char *output_path) {
     return 0;
   }
 
-  int emitted = HDEmitAsm(c->program, &c->resolution, assembly, c->source_path, c->target);
+  int emitted =
+      HDEmitAsmForTarget(c->program, &c->resolution, c->target,
+                         HD_ASM_SYNTAX_GNU, assembly, c->source_path);
   fclose(assembly);
   int linked = emitted && assemble_and_link(assembly_path, output_path);
   remove(assembly_path);
@@ -186,7 +187,8 @@ static int emit_file(Compilation *c, HDOutputMode mode, const char *output_path)
     ok = HDEmitC(c->program, &c->resolution, &c->types, out, c->source_path);
     break;
   case HD_OUTPUT_ASM:
-    ok = HDEmitAsm(c->program, &c->resolution, out, c->source_path, c->target);
+    ok = HDEmitAsmForTarget(c->program, &c->resolution, c->target,
+                            HD_ASM_SYNTAX_GNU, out, c->source_path);
     break;
   case HD_OUTPUT_PE:
     ok = HDEmitPE(c->program, out, c->source_path);
@@ -204,16 +206,6 @@ static int emit_file(Compilation *c, HDOutputMode mode, const char *output_path)
 /* Without -o the output is the source with its extension swapped, so
  * `holyd --emit-c samples/gui.hd` lands at samples/gui.c. */
 static int write_output(Compilation *c, const HDOptions *options) {
-	if (options->output_mode == HD_OUTPUT_ASM ||
-    options->output_mode == HD_OUTPUT_EXE ||
-    options->output_mode == HD_OUTPUT_PE) {
-
-    if (!HDIsTargetSupported(c->target)) {
-        fprintf(stderr, "error: unsupported target '%s'\n",
-                HDGetTargetName(c->target));
-        return 0;
-    }
-	}
   char *derived = NULL;
   const char *output_path = options->output_path;
   if (output_path == NULL) {
@@ -342,6 +334,23 @@ static void dump_tokens(const char *source) {
   }
 }
 
+/* Whether `mode` produces code for one particular target. Generated C is
+ * portable and the VM runs here, so neither depends on the choice. */
+static int is_native_output(HDOutputMode mode) {
+  switch (mode) {
+  case HD_OUTPUT_ASM:
+  case HD_OUTPUT_EXE:
+  case HD_OUTPUT_PE:
+  case HD_OUTPUT_RUN_PE:
+    return 1;
+  case HD_OUTPUT_INVALID:
+  case HD_OUTPUT_NONE:
+  case HD_OUTPUT_C:
+    break;
+  }
+  return 0;
+}
+
 /* Takes c->source through every stage `options` asks for. Returns the process
  * exit status; compile_file releases whatever was built on the way. */
 static int run_pipeline(Compilation *c, const HDOptions *options) {
@@ -380,6 +389,15 @@ static int run_pipeline(Compilation *c, const HDOptions *options) {
     return 0;
   }
 
+  /* Checked before any output file is opened, so a refusal cannot truncate
+   * one that is already there. */
+  if (is_native_output(options->output_mode) &&
+      !HDIsTargetSupported(c->target)) {
+    printf("Error: target '%s' is not supported yet.\n",
+           HDGetTargetName(c->target));
+    return 1;
+  }
+
   switch (options->output_mode) {
   case HD_OUTPUT_C:
   case HD_OUTPUT_ASM:
@@ -405,6 +423,10 @@ static int run_pipeline(Compilation *c, const HDOptions *options) {
 static int compile_file(const HDOptions *options) {
   Compilation c;
   c.source_path = options->source_path;
+  /* Without --target, native output is for windows-x64 whatever the host is,
+   * because it is the only target implemented. */
+  c.target = options->target != HD_TARGET_INVALID ? options->target
+                                                  : HD_TARGET_WINDOWS_X64;
   c.program = NULL;
   HDResolutionInit(&c.resolution);
   HDTypeCheckInit(&c.types);
@@ -414,8 +436,6 @@ static int compile_file(const HDOptions *options) {
     printf("Error: Could not open or read file '%s'\n", options->source_path);
     return 1;
   }
-  if (c.target == HD_TARGET_INVALID)
-  	c.target = HD_TARGET_WINDOWS_X64;
 
   int status = run_pipeline(&c, options);
 

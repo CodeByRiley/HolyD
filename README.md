@@ -163,6 +163,9 @@ simpler and wrong.
 
 `--emit-asm` is the same translation one level lower: x86-64 in GNU
 assembler syntax, Win64 calling convention, linking the same runtime.
+`--target windows-x64` says so explicitly and is the default on every host.
+Any other target is refused with an error, for `--emit-exe`, `--emit-pe` and
+`-run` as well.
 
 ```
 make compile HD=tests/hello.hd BACKEND=asm
@@ -181,10 +184,23 @@ this comfortably by keeping things in registers around those calls. Speed is
 what a type system buys, not what dropping the C compiler buys ,
 `docs/roadmap.md` §10.
 
-What makes it tractable is that `HDValue` is 56 bytes. Both Win64 and SysV
-pass anything over 16 bytes in memory and return it through a hidden
-pointer, so every value travels as an address and none of the register
-classification a smaller struct would need ever comes up.
+What makes it tractable is that `HDValue` is 56 bytes. Both Win64 and System V
+return a struct that size through a hidden pointer and pass it in memory, so
+none of the register classification a smaller struct would need ever comes
+up. They do not pass it the same way: Win64 passes the address of a copy,
+System V puts the 56 bytes themselves in the stack argument area.
+
+Three directories under `src/backend/x64/` keep the choices apart:
+
+| | |
+|---|---|
+| `abi/` | where each argument goes, stack alignment, shadow space, and which registers a call preserves, as one table entry per convention |
+| `codegen/` | the AST walk and instruction selection, shared by every target |
+| `assembly/` | how an instruction, operand or directive is spelled |
+
+System V is described in `abi/` but `linux-x64` stays unsupported: the asm
+output has no Linux build path or `difftest` coverage yet. `gaia-x64` has no
+description. NASM is named in `assembly/asm_writer.h` and not implemented.
 
 ```
 make difftest       the C backend against the VM
@@ -199,7 +215,7 @@ runs on both.
 `make difftest` runs every script in `tests/` twice, once on the VM and once
 compiled, and fails if the two disagree on stdout or on exit status. The VM
 is the oracle; run it after touching `src/runtime/runtime.c`,
-`src/backend/c/emit_c.c` or `src/backend/x64/assembly/emit_asm.c`. Running
+`src/backend/c/emit_c.c` or anything under `src/backend/x64/`. Running
 both backends is what tells a codegen bug apart from a runtime one.
 
 ## Examples
@@ -245,14 +261,15 @@ src/
                     before its declaration runs. Shared by every backend.
     typecheck.c     infers a type for each symbol and expression
   backend/
-    target.h        the platforms native code is meant for. Not used yet.
+    target.c        the platforms native code is meant for, and which work
     c/              the C backend , AST to a C translation unit
     pe/             writes a PE executable directly, with no toolchain
-    x64/assembly/   the assembly backend , AST to x86-64, Win64 ABI. Same
+    x64/codegen/    AST to x86-64 instructions, for any target. Same
                     runtime and same resolver as c/, one level lower.
-    x64/codegen/    reserved: shared x86-64 instruction selection
+    x64/abi/        calling conventions as data, and argument placement
+    x64/assembly/   assembly text: the syntax writer, and the --emit-asm
+                    entry point
     x64/encoder/    reserved: machine-code encoding
-    x64/abi/        reserved: System V, Win64 and Gaia calling conventions
     ir/             reserved: a shared intermediate representation
     bytecode/       reserved: bytecode generation, once split from the VM
     elf/            reserved: ELF64 output
@@ -289,8 +306,9 @@ and sockets did, and those are `ffi_platform.h`.
 **This repository is upstream.** TOS consumes it as a submodule at
 `userspace/bin/holyd`, and builds `src/` into the OS image with `ffi_tos.c`
 as the host. The sources sit in nested directories, so TOS's build has to
-compile `main.c`, `driver/`, `frontend/*/`, `semantic/`, `backend/c/`,
-`backend/pe/`, `backend/x64/assembly/`, `runtime/`, `runtime/vm/`, and
+compile `main.c`, `driver/`, `frontend/*/`, `semantic/`,
+`backend/target.c`, `backend/c/`, `backend/pe/`, `backend/x64/abi/`,
+`backend/x64/assembly/`, `backend/x64/codegen/`, `runtime/`, `runtime/vm/`, and
 `ffi.c` and `ffi_tos.c` from `runtime/ffi/`.
 
 Changing the language means committing here, then bumping the pointer in TOS:
