@@ -72,10 +72,9 @@ int HDEmitAsmForTarget(ASTNode *ast, const HDResolution *resolution,
 
   HDAsmWriter writer = {.out = out, .syntax = syntax};
   emit_header(&writer, target, source_name);
-  for (size_t i = 0;
-       i < sizeof(runtime_symbols) / sizeof(runtime_symbols[0]);
+  for (size_t i = 0; i < sizeof(runtime_symbols) / sizeof(runtime_symbols[0]);
        ++i) {
-      HDAsmEmitExtern(&writer, runtime_symbols[i]);
+    HDAsmEmitExtern(&writer, runtime_symbols[i]);
   }
   return HDX64Generate(ast, resolution, target, &writer);
 }
