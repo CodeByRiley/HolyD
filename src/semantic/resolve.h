@@ -1,7 +1,7 @@
 #ifndef HOLYD_RESOLVE_H
 #define HOLYD_RESOLVE_H
 
-#include "ast/ast.h"
+#include "../frontend/ast/ast.h"
 
 /* Name resolution is deliberately separate from the AST. The parser records
  * source structure; this side table records what each name means. Keeping the

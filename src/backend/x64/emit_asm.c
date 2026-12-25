@@ -27,8 +27,8 @@
  */
 
 #include "emit_asm.h"
-#include "ffi.h"
-#include "runtime.h"
+#include "../../runtime/ffi/ffi.h"
+#include "../../runtime/runtime.h"
 #include <ctype.h>
 #include <stddef.h>
 #include <stdio.h>

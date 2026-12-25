@@ -1,8 +1,8 @@
 #ifndef HOLYD_EMIT_ASM_H
 #define HOLYD_EMIT_ASM_H
 
-#include "ast/ast.h"
-#include "resolve.h"
+#include "../../frontend/ast/ast.h"
+#include "../../semantic/resolve.h"
 #include <stdio.h>
 
 /* Writes `ast` to `out` as x86-64 assembly in GNU assembler syntax, for the

@@ -31,8 +31,8 @@
  */
 
 #include "emit_c.h"
-#include "ffi.h"
-#include "runtime.h"
+#include "../../runtime/ffi/ffi.h"
+#include "../../runtime/runtime.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>

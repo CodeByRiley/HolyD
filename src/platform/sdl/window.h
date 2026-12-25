@@ -4,7 +4,7 @@
 #ifndef HOLYD_SDL_WINDOW_H
 #define HOLYD_SDL_WINDOW_H
 
-#include "../../ffi_platform.h"
+#include "../../runtime/ffi/ffi_platform.h"
 
 void hdp_sdl_pump(void);
 

@@ -1,7 +1,7 @@
 #ifndef FFI_H
 #define FFI_H
 
-#include "compiler.h" // Gets HDValue from here
+#include "../vm/compiler.h" // Gets HDValue from here
 
 // Define the function pointer type
 typedef HDValue (*NativeFn)(int arg_count, HDValue* args);

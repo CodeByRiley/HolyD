@@ -1,6 +1,6 @@
 #include "compiler.h"
-#include "ffi.h"
-#include "runtime.h"
+#include "../ffi/ffi.h"
+#include "../runtime.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

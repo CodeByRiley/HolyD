@@ -3,7 +3,7 @@
  * VM's dispatch loop. */
 
 #include "runtime.h"
-#include "ffi.h"
+#include "ffi/ffi.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

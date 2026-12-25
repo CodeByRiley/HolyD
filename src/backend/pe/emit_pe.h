@@ -1,7 +1,7 @@
 #ifndef HOLYD_EMIT_PE_H
 #define HOLYD_EMIT_PE_H
 
-#include "ast/ast.h"
+#include "../../frontend/ast/ast.h"
 #include <stdio.h>
 
 /* Write a Windows x86-64 PE executable without invoking an assembler, linker,

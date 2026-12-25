@@ -16,11 +16,11 @@
  *     compare against zero.
  */
 #include "ffi.h"
-#include "compiler.h"
+#include "../vm/compiler.h"
 #include "ffi_platform.h"
 
-#include "platform/gfx.h"
-#include "platform/key_codes.h"
+#include "../../platform/gfx.h"
+#include "../../platform/key_codes.h"
 
 #include <stdint.h>
 #include <stdio.h>

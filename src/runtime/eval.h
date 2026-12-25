@@ -1,7 +1,7 @@
 #ifndef HOLYD_EVAL_H
 #define HOLYD_EVAL_H
 
-#include "ast/ast.h"
+#include "../frontend/ast/ast.h"
 #include <stddef.h>
 
 typedef enum {

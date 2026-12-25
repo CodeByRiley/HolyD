@@ -1,9 +1,9 @@
 #ifndef HOLYD_COMPILER_H
 #define HOLYD_COMPILER_H
 
-#include "ast/ast.h"
-#include "eval.h"
-#include "resolve.h"
+#include "../../frontend/ast/ast.h"
+#include "../eval.h"
+#include "../../semantic/resolve.h"
 #include <stdint.h>
 
 typedef enum {

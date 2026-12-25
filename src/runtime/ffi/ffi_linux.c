@@ -4,7 +4,7 @@
  */
 
 #include "ffi_platform.h"
-#include "platform/sdl/window.h"
+#include "../../platform/sdl/window.h"
 
 #include <arpa/inet.h>
 #include <errno.h>

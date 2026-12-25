@@ -1,9 +1,9 @@
 #ifndef HOLYD_EMIT_C_H
 #define HOLYD_EMIT_C_H
 
-#include "ast/ast.h"
-#include "resolve.h"
-#include "typecheck.h"
+#include "../../frontend/ast/ast.h"
+#include "../../semantic/resolve.h"
+#include "../../semantic/typecheck.h"
 #include <stdio.h>
 
 /* Writes `ast` to `out` as a C translation unit, using `resolution` to give

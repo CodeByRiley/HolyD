@@ -3,15 +3,15 @@
  * For the D programming language.
  */
 
-#include "compiler.h"
-#include "emit_c.h"
-#include "emit_pe.h"
-#include "eval.h"
-#include "ffi.h"
-#include "parser/parser.h"
-#include "emit_asm.h"
-#include "resolve.h"
-#include "typecheck.h"
+#include "runtime/vm/compiler.h"
+#include "backend/c/emit_c.h"
+#include "backend/pe/emit_pe.h"
+#include "runtime/eval.h"
+#include "runtime/ffi/ffi.h"
+#include "frontend/parser/parser.h"
+#include "backend/x64/emit_asm.h"
+#include "semantic/resolve.h"
+#include "semantic/typecheck.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
