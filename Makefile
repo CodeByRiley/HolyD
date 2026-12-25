@@ -65,6 +65,7 @@ SRCS := \
 	src/semantic/resolve.c \
 	src/semantic/typecheck.c \
 	src/runtime/vm/compiler.c \
+	src/backend/target.c \
 	src/backend/c/emit_c.c \
 	src/backend/x64/assembly/emit_asm.c \
 	src/backend/pe/emit_pe.c \
