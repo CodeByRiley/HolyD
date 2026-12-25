@@ -10,3 +10,9 @@ build/
 *.hd.c
 a.exe
 .difftest/
+
+.clangd
+compile_commands.json
+
+ref/**
+*.s
